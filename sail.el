@@ -75,13 +75,17 @@ NAME is a human-readable label and ID is the NOAA station number."
 
 (defun sail--handle-response (status callback)
   "Check STATUS for errors, then call CALLBACK in the response buffer.
-The response buffer is killed after CALLBACK returns or if an error
-occurs."
+HTTP headers are stripped before CALLBACK is called.  The response
+buffer is killed after CALLBACK returns or if an error occurs."
   (if (plist-get status :error)
       (message "NOAA fetch failed: %s" (plist-get status :error))
     (let ((buf (current-buffer)))
       (unwind-protect
-          (funcall callback)
+          (progn
+            (goto-char (point-min))
+            (re-search-forward "\n\n" nil t)
+            (delete-region (point-min) (point))
+            (funcall callback))
         (kill-buffer buf)))))
 
 ;;;###autoload
